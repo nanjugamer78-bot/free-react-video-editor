@@ -49,7 +49,7 @@ export default function SongReelStudio() {
       const response = await fetch("/api/storyboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lyrics, language, duration: Number(duration), style }) });
       if (!response.ok) throw new Error("AI storyboard service is not configured yet.");
       const data = await response.json();
-      setScenes(data.scenes || []);
+      setScenes((data.scenes || []).map((s: any, i: number) => ({ title: s.title || `Scene ${i + 1}`, meaning: s.lyric_excerpt || s.meaning || "", visual: s.visual_prompt || s.visual || "", mood: s.mood || "cinematic", seconds: s.duration_seconds || 4, source: s.source === "stock" ? "Stock footage" : "AI video" })));
       setMessage("Story plan created. Review each scene before rendering.");
     } catch {
       setScenes(draftScenes(lyrics));
