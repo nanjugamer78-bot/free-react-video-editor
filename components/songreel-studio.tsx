@@ -5,31 +5,6 @@ import { AudioLines, Clapperboard, Film, Languages, Music2, Sparkles, Upload, Wa
 
 type Scene = { title: string; meaning: string; visual: string; mood: string; seconds: number; source: "AI video" | "Stock footage" };
 
-const examples: Record<string, { title: string; visual: string; mood: string }> = {
-  love: { title: "A moment of connection", visual: "Two people notice each other across a lively street; a gentle cinematic push-in, warm evening light.", mood: "romantic" },
-  miss: { title: "Distance and longing", visual: "A lone person beside a rain-streaked window, holding a keepsake and looking into the distance.", mood: "longing" },
-  rain: { title: "A memory in the rain", visual: "A quiet rain-soaked street reflecting city lights, a figure walking slowly beneath an umbrella.", mood: "nostalgic" },
-  heart: { title: "The turning point", visual: "A solitary figure on an empty shoreline at blue hour, wind moving their clothes, wide cinematic framing.", mood: "heartbroken" },
-  hope: { title: "A new beginning", visual: "Sunrise breaking over green hills as a person walks toward the light, hopeful golden-hour atmosphere.", mood: "hopeful" },
-  dance: { title: "The celebration", visual: "Joyful group dancing at a colourful South Indian celebration, energetic camera movement and vivid lighting.", mood: "energetic" },
-  default: { title: "A visual interpretation", visual: "A cinematic Indian setting with expressive human emotion, meaningful action, atmospheric lighting and a clear story beat.", mood: "cinematic" },
-};
-
-function draftScenes(lyrics: string): Scene[] {
-  const lines = lyrics.split(/\n|[.!?]+/).map((x) => x.trim()).filter(Boolean).slice(0, 8);
-  return lines.map((line, i) => {
-    const t = line.toLowerCase();
-    const key = /love|heart|ಪ್ರೇಮ|ಪ್ರೀತಿ|ಪ्यार|इश्क|ప్రేమ|ప్రియా/.test(t) ? "love"
-      : /miss|remember|ಯಾದ|ನೆನ|याद|यादों|గుర్తు|జ్ఞాపక/.test(t) ? "miss"
-      : /rain|ಮಳೆ|बारिश|వాన/.test(t) ? "rain"
-      : /break|pain|alone|ದುಃಖ|विरह|दर्द|బాధ|విరహ/.test(t) ? "heart"
-      : /hope|dream|ಬೆಳಕು|उम्मीद|सपना|ఆశ|కల/.test(t) ? "hope"
-      : /dance|ನೃತ್ಯ|नाच|नाचो|డాన్స్/.test(t) ? "dance" : "default";
-    const item = examples[key];
-    return { title: item.title, meaning: line, visual: item.visual, mood: item.mood, seconds: 4 + (i % 3), source: i % 2 ? "Stock footage" : "AI video" };
-  });
-}
-
 export default function SongReelStudio() {
   const [song, setSong] = useState<File | null>(null);
   const [lyrics, setLyrics] = useState("");
@@ -47,13 +22,13 @@ export default function SongReelStudio() {
     setBusy(true); setMessage("");
     try {
       const response = await fetch("/api/storyboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lyrics, language, duration: Number(duration), style }) });
-      if (!response.ok) throw new Error("AI storyboard service is not configured yet.");
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `AI storyboard request failed (${response.status}).`);
       setScenes((data.scenes || []).map((s: any, i: number) => ({ title: s.title || `Scene ${i + 1}`, meaning: s.lyric_excerpt || s.meaning || "", visual: s.visual_prompt || s.visual || "", mood: s.mood || "cinematic", seconds: s.duration_seconds || 4, source: s.source === "stock" ? "Stock footage" : "AI video" })));
       setMessage("Story plan created. Review each scene before rendering.");
-    } catch {
-      setScenes(draftScenes(lyrics));
-      setMessage("Preview plan created locally. Connect the Gemini API to enable full multilingual meaning analysis.");
+    } catch (error) {
+      setScenes([]);
+      setMessage(error instanceof Error ? error.message : "Gemini analysis failed. Please try again.");
     } finally { setBusy(false); }
   }
 
