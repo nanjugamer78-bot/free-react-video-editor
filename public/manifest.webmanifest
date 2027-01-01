@@ -1,0 +1,9 @@
+{
+  "name": "SongReel Studio",
+  "short_name": "SongReel",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080a10",
+  "theme_color": "#080a10",
+  "icons": []
+}
